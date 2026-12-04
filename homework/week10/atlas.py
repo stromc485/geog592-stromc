@@ -5,11 +5,12 @@
 # ## NC County Water-Land Atlas
 
 
+
 import geopandas as gpd
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.patches import Polygon as MapPolygon, Ellipse
 from matplotlib.backends.backend_pdf import PdfPages
-from shapely import Polygon
 
 
 
@@ -17,11 +18,17 @@ from shapely import Polygon
 # In[1]:
 
 
-# Load NC county boundaries
-nc_counties = gpd.read_file("/Users/Charlotte/Desktop/SeniorYear/GEOG_592/geog592-stromc/geog592-stromc/homework/Week07/data/North_Carolina_State_and_County_Boundary_Polygons.geojson")
+url_0 = "https://www2.census.gov/geo/tiger/GENZ2024/shp/"
+url_county = "cb_2024_us_county_500k.zip"
 
-# Project to NC coordinate system
-nc_counties = nc_counties.to_crs(6543)
+counties = gpd.read_file(url_0 + url_county)
+
+nc_counties = counties.to_crs(6543)
+
+# Selecting North Carolina counties
+nc_counties = counties.loc[counties["STATEFP"] == "37"].to_crs(6543).copy()
+
+nc_counties = nc_counties.sort_values("NAME").reset_index(drop=True)
 
 # Plot counties
 nc_counties.plot(edgecolor="black", facecolor="white")
@@ -32,8 +39,9 @@ plt.show()
 
 
 # Sort counties alphabetically
+
 nc_counties = nc_counties.sort_values(
-    "County", ascending=True
+    "NAME", ascending=True
 ).reset_index(drop=True)
 
 
@@ -45,7 +53,7 @@ def county_map(county, ax):
 
     # Select county
     selected = nc_counties[
-        nc_counties["County"] == county
+        nc_counties["NAME"] == county
     ]
 
     # Plot county
@@ -66,7 +74,7 @@ def locator_map(county, ax):
 
     # Select county
     selected = nc_counties[
-        nc_counties["name"] == county
+        nc_counties["NAME"] == county
     ]
 
     # Plot NC counties
@@ -94,7 +102,7 @@ def county_pie(county, ax):
 
     # Get land and water area
     selected = nc_counties[
-        nc_counties["name"] == county
+        nc_counties["NAME"] == county
     ]
 
     land = selected["ALAND"].iloc[0]
@@ -120,35 +128,37 @@ def county_info(county, ax):
 
     # Get land and water area
     selected = nc_counties[
-        nc_counties["name"] == county
+        nc_counties["NAME"] == county
     ]
 
     land = selected["ALAND"].iloc[0]
     water = selected["AWATER"].iloc[0]
 
     # Land icon: mountains
-    mountain = Polygon(
-        [
-            (0.02, 0.60),
-            (0.09, 0.80),
-            (0.14, 0.69),
-            (0.19, 0.76),
-            (0.25, 0.60)
-        ],
-        facecolor="olivedrab",
-        transform=ax.transAxes
+    mountain = MapPolygon(
+    [
+        (0.02, 0.60),
+        (0.09, 0.80),
+        (0.14, 0.69),
+        (0.19, 0.76),
+        (0.25, 0.60)
+    ],
+    facecolor="olivedrab",
+    transform=ax.transAxes
     )
+
 
     ax.add_patch(mountain)
 
     # Water icon
-    lake = ellipsis(
-        (0.13, 0.30),
-        width=0.23,
-        height=0.12,
-        facecolor="steelblue",
-        transform=ax.transAxes
+    lake = Ellipse(
+    (0.13, 0.30),
+    width=0.23,
+    height=0.12,
+    facecolor="steelblue",
+    transform=ax.transAxes
     )
+
 
     ax.add_patch(lake)
 
@@ -241,6 +251,7 @@ with PdfPages("NC_Counties.pdf") as pdf:
         county_figure(county, pdf)
 
 
+
 # In[9]:
 
 
@@ -256,6 +267,7 @@ print(
     "Total water area (km²):",
     nc_counties["AWATER"].sum() / 1_000_000
 )
+
 
 
 # In[10]:
