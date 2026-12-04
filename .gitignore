@@ -1,2 +1,9 @@
-test/%
+# Test files
+test/
+
+# Large GIS datasets
 homework/Week09/NC_geopackage_wetlands.gpkg
+
+# macOS system files
+.DS_Store
+
